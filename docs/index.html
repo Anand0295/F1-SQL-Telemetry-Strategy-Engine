@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pit-Wall HQ | F1 SQL Telemetry &amp; Strategy Engine</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root { --bg: #07090d; --panel: #0e131b; --surface: #141b26; --border: #222b3a; --text: #f0f4f8; --muted: #94a3b8; --cyan: #00e5ff; --green: #22c55e; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; padding: 1.5rem; overflow-x: hidden; }
+    .wrap { max-width: 1240px; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding-bottom: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .nav-pills { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .pill { text-decoration: none; color: var(--muted); font-size: 0.78rem; padding: 0.35rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; min-height: 32px; display: inline-flex; align-items: center; }
+    .pill:hover, .pill.active { background: var(--surface); color: var(--text); border-color: var(--cyan); }
+    .header-main { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .status { display: inline-flex; align-items: center; gap: 0.45rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--cyan); letter-spacing: 0.06em; margin-bottom: 0.35rem; }
+    .led { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    h1 { font-size: clamp(1.35rem, 2.5vw, 1.9rem); letter-spacing: -0.02em; }
+    .btn { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 0.5rem 0.9rem; border-radius: 8px; font-size: 0.85rem; text-decoration: none; cursor: pointer; font-weight: 500; min-height: 40px; display: inline-flex; align-items: center; }
+    .btn-primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; min-width: 0; margin-bottom: 1.25rem; }
+    .kpi-label { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .kpi-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.6rem; font-weight: 700; margin-top: 0.25rem; font-variant-numeric: tabular-nums; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+    .card-title { font-size: 0.95rem; font-weight: 600; }
+    select { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.65rem; font-size: 0.85rem; }
+    pre { background: #05070a; border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem; font-size: 0.78rem; color: #a5f3fc; overflow-x: auto; margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    th { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; text-transform: uppercase; }
+    .chart-box { position: relative; width: 100%; height: 280px; }
+    @media (max-width: 640px) { body { padding: 1rem; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="topbar" aria-label="Telemetry Suite">
+      <div class="nav-pills">
+        <a class="pill" href="https://anand0295.github.io/F1-Pit-Window-Tyre-Degradation/">Tyre &amp; Pit Window</a>
+        <a class="pill" href="https://anand0295.github.io/800V-Battery-EKF-Thermal-Estimator/">800V Battery EKF</a>
+        <a class="pill" href="https://anand0295.github.io/F1-Driver-Fingerprint-Anomaly-Detector/">Driver Fingerprint</a>
+        <a class="pill" href="https://anand0295.github.io/F1-Lap-Time-Regen-Braking-Simulator/">Lap-Time &amp; ERS</a>
+        <a class="pill" href="https://anand0295.github.io/Motorsport-FDIR-Fault-Detector/">FDIR Monitor</a>
+        <a class="pill active" href="https://anand0295.github.io/F1-SQL-Telemetry-Strategy-Engine/">SQL Engine</a>
+        <a class="pill" href="https://anand0295.github.io/F1-Pit-Window-Risk-Monte-Carlo/">Monte Carlo Risk</a>
+        <a class="pill" href="https://anand0295.github.io/F1-Race-Engineering-Command-Centre/">Command Centre</a>
+      </div>
+      <a class="pill" href="https://github.com/Anand0295/F1-SQL-Telemetry-Strategy-Engine" target="_blank" rel="noopener">GitHub Repo</a>
+    </nav>
+
+    <header class="header-main">
+      <div>
+        <div class="status"><span class="led"></span>POSTGRESQL &amp; SQLITE TELEMETRY ENGINE · SCHEMA.SQL</div>
+        <h1>F1 SQL Telemetry &amp; Strategy Engine</h1>
+      </div>
+      <a class="btn btn-primary" href="https://github.com/Anand0295/F1-SQL-Telemetry-Strategy-Engine/blob/main/app.py" target="_blank" rel="noopener">View SQL Streamlit App (app.py)</a>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="card"><div class="kpi-label">Indexed SQL Rows</div><div class="kpi-val" id="kRows">--</div></div>
+      <div class="card"><div class="kpi-label">Grand Prix Events</div><div class="kpi-val" id="kEvents">--</div></div>
+      <div class="card"><div class="kpi-label">Engine Backends</div><div class="kpi-val">PG / SQLite</div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">Live SQL Query Output (Real 2025 F1 Timing Table)</span>
+        <select id="qSel" aria-label="Select SQL query">
+          <option value="compound_sql">Compound Pace &amp; Degradation Summary</option>
+          <option value="driver_sql">Driver Sector Consistency Ranking</option>
+        </select>
+      </div>
+      <pre id="sqlText"></pre>
+      <div style="overflow-x: auto;"><table id="sqlTable"></table></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="card-title">SQL Aggregated Mean Pace</span></div>
+      <div class="chart-box"><canvas id="sqlChart"></canvas></div>
+    </section>
+  </div>
+
+  <script>
+    const SQLS = {
+      compound_sql: "SELECT compound, COUNT(*) AS laps, ROUND(AVG(lap_time), 3) AS avg_lap_s,\n       ROUND(MIN(lap_time), 3) AS best_lap_s, ROUND(AVG(life), 1) AS avg_life\nFROM race_laps WHERE lap_time < 130 GROUP BY compound ORDER BY avg_lap_s ASC;",
+      driver_sql: "SELECT driver, COUNT(*) AS laps, ROUND(AVG(lap_time), 3) AS avg_lap_s,\n       ROUND(AVG(s1), 3) AS s1, ROUND(AVG(s2), 3) AS s2, ROUND(AVG(s3), 3) AS s3\nFROM race_laps WHERE lap_time < 130 GROUP BY driver ORDER BY avg_lap_s ASC;"
+    };
+    let telemetry, chart;
+
+    function render(key) {
+      document.getElementById("sqlText").textContent = SQLS[key];
+      const rows = telemetry[key];
+      const cols = Object.keys(rows[0]);
+      document.getElementById("sqlTable").innerHTML =
+        `<thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${r[c]}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      chart.data.labels = rows.map(r => r[cols[0]]);
+      chart.data.datasets[0].data = rows.map(r => r.avg_lap);
+      chart.update();
+    }
+
+    fetch("./telemetry.json").then(r => r.json()).then(data => {
+      telemetry = data;
+      document.getElementById("kRows").textContent = data.rows.toLocaleString();
+      document.getElementById("kEvents").textContent = data.events;
+      chart = new Chart(document.getElementById("sqlChart"), {
+        type: "bar",
+        data: { labels: [], datasets: [{ label: "Mean Lap Time (s)", data: [], backgroundColor: "#00e5ff", borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { title: { display: true, text: "Mean Lap Time (s)", color: "#94a3b8" }, ticks: { color: "#94a3b8" } } } }
+      });
+      document.getElementById("qSel").addEventListener("change", e => render(e.target.value));
+      render("compound_sql");
+    });
+  </script>
+</body>
+</html>
